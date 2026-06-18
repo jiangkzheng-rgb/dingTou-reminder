@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>登录 - 资产买入提醒台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      color: #272342;
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(255, 93, 164, 0.20), transparent 34%),
+        radial-gradient(ellipse at 85% 12%, rgba(93, 114, 244, 0.24), transparent 38%),
+        linear-gradient(180deg, #fffafe 0%, #f7f8ff 48%, #ffffff 100%);
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+    .card {
+      width: min(440px, 100%);
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 18px;
+      padding: 28px;
+      background: rgba(255,255,255,.84);
+      box-shadow: 0 26px 70px rgba(82,73,170,.14);
+    }
+    h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -0.02em; }
+    p { margin: 0 0 22px; color: #77728d; line-height: 1.65; }
+    label { display: grid; gap: 8px; margin-bottom: 14px; font-weight: 700; }
+    input {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid rgba(106,96,180,.18);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit;
+      outline: none;
+    }
+    input:focus { border-color: #5d72f4; box-shadow: 0 0 0 4px rgba(93,114,244,.12); }
+    button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      color: white;
+      background: linear-gradient(135deg, #20365f, #5d72f4);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .switch { margin-top: 14px; text-align: center; color: #77728d; }
+    .switch button {
+      width: auto;
+      min-height: 0;
+      padding: 0;
+      background: transparent;
+      color: #5d72f4;
+    }
+    .msg { min-height: 24px; margin-top: 12px; color: #ff5577; }
+  </style>
+</head>
+<body>
+  <section class="card">
+    <h1 id="title">登录</h1>
+    <p>登录后每个人都有独立参数。网站只做提醒和分析，不自动交易。</p>
+    <form id="form">
+      <label>账号<input id="username" autocomplete="username" required /></label>
+      <label>密码<input id="password" type="password" autocomplete="current-password" required /></label>
+      <button type="submit" id="submitBtn">登录</button>
+    </form>
+    <div class="switch"><span id="switchText">还没有账号？</span><button type="button" id="switchBtn">注册</button></div>
+    <div class="msg" id="msg"></div>
+  </section>
+  <script>
+    let mode = "login";
+    const $ = id => document.getElementById(id);
+
+    $("switchBtn").onclick = () => {
+      mode = mode === "login" ? "register" : "login";
+      $("title").textContent = mode === "login" ? "登录" : "注册";
+      $("submitBtn").textContent = mode === "login" ? "登录" : "注册";
+      $("switchText").textContent = mode === "login" ? "还没有账号？" : "已有账号？";
+      $("switchBtn").textContent = mode === "login" ? "注册" : "登录";
+      $("msg").textContent = "";
+    };
+
+    $("form").onsubmit = async (event) => {
+      event.preventDefault();
+      $("msg").textContent = "";
+      const response = await fetch(`/api/${mode}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: $("username").value, password: $("password").value })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        $("msg").textContent = data.error || "操作失败";
+        return;
+      }
+      location.href = "/index.html";
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+﻿__pycache__/
+*.pyc
+.env
+.claude/
+online_users.db
+admin_test.db
+email_config.json
+alerts.log
+notify.log
+state.json
+notify_state.json
+last_monitor_result.json
+.ruff_cache/

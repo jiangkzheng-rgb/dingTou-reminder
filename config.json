@@ -1,0 +1,55 @@
+{
+  "version": 6,
+  "global": {
+    "cooldownHours": 20,
+    "maxAlertsPerRun": 3,
+    "notifyConsole": true,
+    "notifyLogFile": true
+  },
+  "assets": {
+    "nasdaq": {
+      "enabled": true,
+      "assetType": "nasdaq",
+      "label": "纳指100",
+      "fundCode": "021000",
+      "fundName": "南方纳斯达克100指数发起(QDII)I",
+      "marketSymbol": "^NDX",
+      "marketLabel": "Nasdaq-100 Index",
+      "strategyMode": "steady",
+      "currentPositionValueCny": 18433.21,
+      "currentPositionCostCny": 17600,
+      "averageCostNav": 2.1678,
+      "anchorNav": 2.274,
+      "cashToDeployCny": 500000,
+      "dailyInvestmentCny": 300,
+      "targetDeployMonths": 18,
+      "reserveCashPercent": 20,
+      "maxSingleExtraBuyCny": 25000,
+      "todayExtraBoughtCny": 0,
+      "notifyMinExtraCny": 3000,
+      "notifyOnBaseBuy": false
+    },
+    "gold": {
+      "enabled": true,
+      "assetType": "gold",
+      "label": "黄金ETF",
+      "fundCode": "002611",
+      "fundName": "博时黄金ETF联接C",
+      "marketSymbol": "GC=F",
+      "marketLabel": "COMEX黄金期货",
+      "strategyMode": "steady",
+      "currentPositionValueCny": 54270.25,
+      "currentPositionCostCny": 57900,
+      "averageCostNav": 3.0183,
+      "anchorNav": 3.06,
+      "cashToDeployCny": 48000,
+      "dailyInvestmentCny": 400,
+      "targetDeployMonths": 12,
+      "reserveCashPercent": 30,
+      "maxSingleExtraBuyCny": 5000,
+      "todayExtraBoughtCny": 2000,
+      "notifyMinExtraCny": 800,
+      "notifyOnBaseBuy": false
+    }
+  }
+}

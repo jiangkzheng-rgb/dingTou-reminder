@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>后台管理 - 资产买入提醒台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #202033;
+      background: #f5f6fb;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+    .wrap { width: min(1180px, calc(100vw - 28px)); margin: 0 auto; padding: 28px 0 60px; }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 22px 24px;
+      border-radius: 18px;
+      color: #fff;
+      background: #19191f;
+      box-shadow: 0 18px 48px rgba(20,20,31,.16);
+    }
+    h1 { margin: 0; font-size: 30px; }
+    .muted { color: #77778a; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary { color: #fff; background: #3478f6; }
+    .ghost { color: #fff; background: rgba(255,255,255,.14); }
+    .danger { color: #fff; background: #ef4f63; }
+    .card {
+      margin-top: 18px;
+      border: 1px solid #e4e6ef;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 14px 42px rgba(20,20,31,.08);
+      overflow: hidden;
+    }
+    .login {
+      width: min(420px, 100%);
+      margin: 96px auto;
+      padding: 24px;
+    }
+    label { display: grid; gap: 8px; margin: 18px 0; font-weight: 700; }
+    input {
+      min-height: 48px;
+      border: 1px solid #dfe2ed;
+      border-radius: 10px;
+      padding: 12px;
+      font: inherit;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 16px; border-bottom: 1px solid #eef0f6; text-align: left; vertical-align: top; }
+    th { font-size: 13px; color: #66677a; background: #fafbff; }
+    .pill {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: #1d5d3b;
+      background: #e8f7ee;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .config {
+      max-width: 520px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #4c4d62;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; }
+    .msg { min-height: 24px; color: #ef4f63; }
+    .hidden { display: none; }
+    @media (max-width: 760px) {
+      .top, .toolbar { align-items: flex-start; flex-direction: column; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      td { border-bottom: 0; padding: 8px 16px; }
+      tr { border-bottom: 1px solid #eef0f6; padding: 8px 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="top">
+      <div>
+        <h1>后台管理</h1>
+        <div class="muted">查看注册用户和用户保存的纳指/黄金参数</div>
+      </div>
+      <button class="ghost hidden" id="logoutBtn" type="button">退出后台</button>
+    </section>
+
+    <section class="card login" id="loginCard">
+      <h2>管理员登录</h2>
+      <p class="muted">请输入 CloudBase 环境变量 ADMIN_PASSWORD 设置的后台密码。</p>
+      <form id="loginForm">
+        <label>后台密码<input id="password" type="password" autocomplete="current-password" required /></label>
+        <button class="primary" type="submit">进入后台</button>
+      </form>
+      <div class="msg" id="loginMsg"></div>
+    </section>
+
+    <section class="card hidden" id="adminCard">
+      <div class="toolbar">
+        <div>
+          <strong id="countText">用户 0 个</strong>
+          <div class="muted">不会显示用户密码，只显示保存的策略参数。</div>
+        </div>
+        <button class="primary" id="refreshBtn" type="button">刷新用户</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>账号</th>
+            <th>注册时间</th>
+            <th>参数更新时间</th>
+            <th>主要参数</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="userRows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function timeText(seconds) {
+      if (!seconds) return "--";
+      return new Date(seconds * 1000).toLocaleString("zh-CN", { hour12: false });
+    }
+
+    function compactConfig(config) {
+      const assets = config.assets || {};
+      const picked = {};
+      for (const [key, asset] of Object.entries(assets)) {
+        picked[key] = {
+          基金代码: asset.fundCode,
+          待分批资金: asset.cashToDeployCny,
+          每日定投: asset.dailyInvestmentCny,
+          今日已额外买入: asset.todayExtraBoughtCny,
+          当前资产金额: asset.currentPositionValueCny,
+          当前持仓成本: asset.currentPositionCostCny,
+          策略: asset.strategyMode
+        };
+      }
+      return JSON.stringify(picked, null, 2);
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "操作失败");
+      return data;
+    }
+
+    async function loadUsers() {
+      const data = await api("/api/admin/users");
+      $("countText").textContent = `用户 ${data.users.length} 个`;
+      $("userRows").innerHTML = data.users.map(user => `
+        <tr>
+          <td>${user.id}</td>
+          <td><span class="pill">${user.username}</span></td>
+          <td>${timeText(user.createdAt)}</td>
+          <td>${timeText(user.updatedAt)}</td>
+          <td><pre class="config">${compactConfig(user.config)}</pre></td>
+          <td><button class="danger" data-delete="${user.id}" data-name="${user.username}">删除</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function showAdmin() {
+      $("loginCard").classList.add("hidden");
+      $("adminCard").classList.remove("hidden");
+      $("logoutBtn").classList.remove("hidden");
+      loadUsers().catch(error => {
+        $("loginMsg").textContent = error.message;
+        $("loginCard").classList.remove("hidden");
+        $("adminCard").classList.add("hidden");
+        $("logoutBtn").classList.add("hidden");
+      });
+    }
+
+    $("loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      $("loginMsg").textContent = "";
+      try {
+        await api("/api/admin/login", {
+          method: "POST",
+          body: JSON.stringify({ password: $("password").value })
+        });
+        showAdmin();
+      } catch (error) {
+        $("loginMsg").textContent = error.message;
+      }
+    });
+
+    $("refreshBtn").addEventListener("click", () => loadUsers());
+    $("logoutBtn").addEventListener("click", async () => {
+      await api("/api/admin/logout", { method: "POST", body: "{}" });
+      location.reload();
+    });
+    $("userRows").addEventListener("click", async event => {
+      const button = event.target.closest("[data-delete]");
+      if (!button) return;
+      const name = button.dataset.name;
+      if (!confirm(`确定删除用户 ${name}？这个操作不能恢复。`)) return;
+      await api(`/api/admin/users/${button.dataset.delete}`, { method: "DELETE" });
+      await loadUsers();
+    });
+  </script>
+</body>
+</html>

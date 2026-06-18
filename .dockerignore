@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.claude/
+online_users.db
+email_config.json
+alerts.log
+state.json
+online_test.*.log
